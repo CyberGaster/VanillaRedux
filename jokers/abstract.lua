@@ -24,9 +24,6 @@ local function choose_target(card)
     return #pool > 0 and pseudorandom_element(pool, pseudoseed('abstract')) or nil
 end
 
--- Talisman and Amulet keep big numbers as objects: cdata in Amulet (reported as 'table' when its
--- compatibility mode is on), tables with OmegaMeta/BigMeta in older Talisman. The save file stores
--- them like plain numbers, so the snapshot keeps them instead of dropping them with other objects.
 local function is_big_number(value)
     local big = rawget(_G, 'Big')
     local is = type(big) == 'table' and rawget(big, 'is')
@@ -126,7 +123,12 @@ local function check_effect(res)
            (res.x_chips and res.x_chips ~= 1) or (res.xchips and res.xchips ~= 1) or
            (res.dollars and res.dollars ~= 0) or (res.h_dollars and res.h_dollars ~= 0) or
            res.extra or res.remove or res.saved or res.level_up or
-           (res.repetitions and res.repetitions > 0) or res.swap or res.balance or res.func
+           (res.repetitions and res.repetitions > 0) or res.swap or res.balance or res.func or
+           (res.h_mult and res.h_mult ~= 0) or (res.h_chips and res.h_chips ~= 0) or
+           (res.h_x_mult and res.h_x_mult ~= 1) or (res.x_mult_mod and res.x_mult_mod ~= 1) or
+           (res.Xchip_mod and res.Xchip_mod ~= 1) or (res.p_dollars and res.p_dollars ~= 0) or
+           (res.e_mult and res.e_mult ~= 1) or (res.emult and res.emult ~= 1) or
+           (res.e_chips and res.e_chips ~= 1) or (res.echips and res.echips ~= 1)
 end
 
 local function joker_display_name(center)
@@ -154,9 +156,6 @@ local function joker_display_name(center)
     return (tostring(key):gsub('^j_', ''):gsub('_', ' '))
 end
 
--- Same contract as SMODS.blueprint_effect (the outer copier stays the owner of the effect, the
--- copier stack is kept), but a non-table result such as `true` is passed through and the context
--- is restored even when the copied Joker errors.
 local function copy_effect(card, target, context)
     local center = target and target.config and target.config.center
     if not center or not center.blueprint_compat
@@ -201,8 +200,6 @@ local function forward_effect(card, context)
     return nil
 end
 
--- The reset waits until every Joker has been calculated for this context, so Blueprint and
--- Brainstorm copies of Abstract placed after it still get the target's end of round effect.
 local function schedule_reset(card, silent)
     G.E_MANAGER:add_event(Event({
         trigger = 'immediate',

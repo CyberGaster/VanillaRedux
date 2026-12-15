@@ -2,8 +2,6 @@ if not rawget(_G, 'VP_WALKIE_STATE') then
     _G.VP_WALKIE_STATE = {}
 end
 
--- The printed rank is used on purpose, so Pareidolia does not link cards of different ranks. Cards
--- without a rank (Stone Cards) are skipped instead of using their hidden base rank.
 local function get_card_rank(card)
     if not card or not card.base then return nil end
     if SMODS.has_no_rank and SMODS.has_no_rank(card) then return nil end
@@ -80,11 +78,9 @@ if not rawget(_G, 'VP_WALKIE_TALKIE_SIMPLE_PATCHED') and rawget(_G, 'Card') and 
             end
         end
 
-        -- A copier (Blueprint, Brainstorm, Abstract) calls this function again for its target, so a copied
-        -- retrigger is seen twice. Only the outermost call, which has no blueprint flag on entry, is counted.
         local outermost = not (context and context.blueprint)
 
-        local result = old_calculate_joker(self, context)
+        local result, post = old_calculate_joker(self, context)
 
         if outermost and result and result.repetitions and context and context.repetition and context.cardarea == G.play
            and context.other_card and self.ability and self.ability.name ~= 'Walkie Talkie' then
@@ -107,7 +103,7 @@ if not rawget(_G, 'VP_WALKIE_TALKIE_SIMPLE_PATCHED') and rawget(_G, 'Card') and 
             end
         end
 
-        return result
+        return result, post
     end
     _G.VP_WALKIE_TALKIE_SIMPLE_PATCHED = true
 end
@@ -115,7 +111,7 @@ end
 if not rawget(_G, 'VP_WALKIE_RED_SEAL_PATCHED') and rawget(_G, 'Card') and Card.calculate_seal then
     local old_calculate_seal = Card.calculate_seal
     function Card:calculate_seal(context)
-        local result = old_calculate_seal(self, context)
+        local result, post = old_calculate_seal(self, context)
 
         if result and result.repetitions and context and context.repetition and context.cardarea == G.play
            and self.seal == 'Red' then
@@ -138,7 +134,7 @@ if not rawget(_G, 'VP_WALKIE_RED_SEAL_PATCHED') and rawget(_G, 'Card') and Card.
             end
         end
 
-        return result
+        return result, post
     end
     _G.VP_WALKIE_RED_SEAL_PATCHED = true
 end

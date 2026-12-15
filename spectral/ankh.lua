@@ -13,7 +13,7 @@ SMODS.Consumable:take_ownership('c_ankh', {
 
         local deletable = {}
         for _, v in ipairs(G.jokers.cards) do
-            if not (v.ability and v.ability.eternal) then
+            if not SMODS.is_eternal(v, card) then
                 deletable[#deletable + 1] = v
             end
         end

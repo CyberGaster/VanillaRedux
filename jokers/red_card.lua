@@ -106,16 +106,10 @@ compute_expected_draw_space = function(remain_count)
         local hands_played = G.GAME.current_round.hands_played or 0
         local discards_used = (G.GAME.current_round.discards_used or 0) + 1
         if (hands_played > 0 or discards_used > 0) then
-            space = math.min(#G.deck.cards, math.min(space, 3))
+            space = math.min(#G.deck.cards, 3)
         end
     end
     return space
-end
-
-local function hand_score(name)
-    local h = G.GAME.hands[name]
-    if not h then return -1 end
-    return (h.chips or 0) * (h.mult or 1)
 end
 
 local function current_hand_rules()
@@ -132,8 +126,6 @@ local function current_hand_rules()
     return play_limit, flush_size, straight_size, shortcut
 end
 
--- With Ancient Joker, Stone Cards are one rank group of their own for poker hands (see ancient.lua).
--- Rank 0 keeps that group out of Straights.
 local STONE_GROUP = 0
 local function stones_share_rank()
     for _, j in ipairs((G.jokers and G.jokers.cards) or {}) do
@@ -249,15 +241,12 @@ plan_for_best_hand = function(remain, draw_n, exclude_top_n)
 
     local function evaluate_pool(pool)
         if #pool == 0 then return nil end
-        -- Everything in hand can be played at once, so the game's own evaluation is exact.
         if #pool <= play_limit then
             if not rawget(_G,'evaluate_poker_hand') then return nil end
             local ok, results = pcall(evaluate_poker_hand, pool)
             if ok and results then return best_name_from_results(results) end
             return nil
         end
-        -- Only play_limit cards can be played out of a bigger hand, so every hand below also has to
-        -- fit in play_limit. Flush and Straight sizes come from SMODS (Four Fingers and other mods).
         local suit_list = (SMODS and SMODS.Suit and SMODS.Suit.obj_buffer) or SUITS
         local rc, sc, rs = {}, {}, {}
         for _, c in ipairs(pool) do
@@ -336,6 +325,9 @@ plan_for_best_hand = function(remain, draw_n, exclude_top_n)
     return nil, nil
 end
 
+if rawget(_G, 'VR_RED_CARD_PATCHED') then return end
+_G.VR_RED_CARD_PATCHED = true
+
 local old_draw = G.FUNCS.draw_from_deck_to_hand
 G.FUNCS.draw_from_deck_to_hand = function(e)
     local st = _ensure_state()
@@ -348,7 +340,7 @@ G.FUNCS.draw_from_deck_to_hand = function(e)
         local hand_space = math.min(#G.deck.cards, G.hand.config.card_limit - #G.hand.cards)
         if G.GAME.blind and G.GAME.blind.name == 'The Serpent' and not G.GAME.blind.disabled
            and (G.GAME.current_round.hands_played > 0 or (G.GAME.current_round.discards_used or 0) > 0) then
-            hand_space = math.min(hand_space, 3)
+            hand_space = math.min(#G.deck.cards, 3)
         end
         if hand_space > 0 then
             local normal_draws = hand_space - 1
@@ -414,7 +406,7 @@ G.FUNCS.discard_cards_from_highlighted = function(e, hook)
                 local hands_played = G.GAME.current_round.hands_played or 0
                 local discards_used = (G.GAME.current_round.discards_used or 0) + 1
                 if (hands_played > 0 or discards_used > 0) then
-                    draw_n = math.min(#G.deck.cards, math.min(draw_n, 3))
+                    draw_n = math.min(#G.deck.cards, 3)
                 end
             end
             if draw_n > 0 then

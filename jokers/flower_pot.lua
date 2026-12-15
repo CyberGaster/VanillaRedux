@@ -14,9 +14,9 @@ local function count_unique_suits(scoring_hand)
     local order = suit_order()
     local found, count = {}, 0
 
-    local function take_suit(c)
+    local function take_suit(c, bypass_debuff)
         for _, suit in ipairs(order) do
-            if not found[suit] and c:is_suit(suit) then
+            if not found[suit] and c:is_suit(suit, bypass_debuff) then
                 found[suit] = true
                 count = count + 1
                 return
@@ -24,11 +24,16 @@ local function count_unique_suits(scoring_hand)
         end
     end
 
+    local function any_suit(c)
+        if SMODS.has_any_suit then return not not SMODS.has_any_suit(c) end
+        return c.ability.name == 'Wild Card'
+    end
+
     for _, wild_pass in ipairs({ false, true }) do
         for i = 1, #scoring_hand do
             local c = scoring_hand[i]
-            if c and c.ability and not c.debuff and (c.ability.name == 'Wild Card') == wild_pass then
-                take_suit(c)
+            if c and c.ability and any_suit(c) == wild_pass then
+                take_suit(c, not wild_pass)
             end
         end
     end

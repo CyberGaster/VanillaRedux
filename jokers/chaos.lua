@@ -1,3 +1,28 @@
+
+local function is_chaos(card)
+    return card and card.ability and card.ability.name == 'Chaos the Clown'
+end
+
+local function chaos_rerolls(card)
+    local ex = card and card.ability and card.ability.extra
+    if type(ex) ~= 'number' or ex <= 0 then ex = 1 end
+    return ex
+end
+
+local function extra_rerolls(card)
+    return chaos_rerolls(card) - 1
+end
+
+local function adopt_saved_chaos(card)
+    if not is_chaos(card) or not card.added_to_deck or card.ability.vr_chaos_applied ~= nil then return end
+    if not (rawget(_G, 'G') and G.GAME and G.GAME.round_resets) then return end
+    local n = extra_rerolls(card)
+    card.ability.vr_chaos_applied = n
+    if n > 0 then
+        G.GAME.round_resets.free_rerolls = (G.GAME.round_resets.free_rerolls or 0) + n
+    end
+end
+
 SMODS.Joker:take_ownership('chaos', {
     config = { extra = 1 },
     loc_txt = {
@@ -13,112 +38,65 @@ SMODS.Joker:take_ownership('chaos', {
         local extra = card and card.ability and card.ability.extra or 1
         return { vars = { extra } }
     end,
+    update = function(self, card, dt)
+        adopt_saved_chaos(card)
+    end,
 })
 
-local function find_chaos_jokers()
-    local out = {}
-    if rawget(_G, 'G') and G.jokers and G.jokers.cards then
-        for _, v in ipairs(G.jokers.cards) do
-            if v and v.ability and v.ability.name == 'Chaos the Clown' and not v.debuff then
-                table.insert(out, v)
-            end
-        end
-    end
-    return out
-end
-
-local function chaos_rerolls(card)
-    local ex = card and card.ability and card.ability.extra
-    if type(ex) ~= 'number' or ex <= 0 then ex = 1 end
-    return ex
-end
-
-local function total_chaos_rerolls(exclude)
-    local total = 0
-    for _, v in ipairs(find_chaos_jokers()) do
-        if v ~= exclude then total = total + chaos_rerolls(v) end
-    end
-    return total
-end
-
-if not rawget(_G, 'VP_CHAOS_FIND_JOKER_PATCHED') and rawget(_G, 'find_joker') then
-    local old_find_joker = find_joker
-    function find_joker(name, non_debuff)
-        if name == 'Chaos the Clown' then return {} end
-        return old_find_joker(name, non_debuff)
-    end
-    _G.VP_CHAOS_FIND_JOKER_PATCHED = true
-end
-
-if not rawget(_G, 'VP_CHAOS_NEW_ROUND_PATCHED') and rawget(_G, 'new_round') then
-    local old_new_round = new_round
-    function new_round()
-        old_new_round()
-        if not (rawget(_G, 'G') and G.E_MANAGER and G.GAME and G.GAME.current_round) then return end
-        G.E_MANAGER:add_event(Event({
-            trigger = 'after', delay = 0.1, func = function()
-                G.GAME.current_round.free_rerolls = total_chaos_rerolls()
-                if rawget(_G, 'calculate_reroll_cost') then calculate_reroll_cost(true) end
-                return true
-            end
-        }))
-    end
-    _G.VP_CHAOS_NEW_ROUND_PATCHED = true
-end
-
-if not rawget(_G, 'VP_CHAOS_REMOVE_PATCHED') and rawget(_G, 'Card') and Card.remove_from_deck then
+if not rawget(_G, 'VR_CHAOS_REMOVE_PATCHED_V2') and rawget(_G, 'Card') and Card.remove_from_deck then
     local old_remove_from_deck = Card.remove_from_deck
     function Card:remove_from_deck(from_debuff)
-        local was_chaos = self.ability and self.ability.name == 'Chaos the Clown' and self.added_to_deck
+        local was_chaos = is_chaos(self) and self.added_to_deck
         local res = old_remove_from_deck(self, from_debuff)
-        if was_chaos and rawget(_G, 'G') and G.GAME and G.GAME.current_round then
-            local remaining = total_chaos_rerolls(self)
-            local current_free = G.GAME.current_round.free_rerolls or 0
-            if current_free < 0 then current_free = 0 end
-            G.GAME.current_round.free_rerolls = math.min(remaining, current_free + 1)
-            if rawget(_G, 'calculate_reroll_cost') then calculate_reroll_cost(true) end
+        if was_chaos then
+            local n = self.ability.vr_chaos_applied or 0
+            self.ability.vr_chaos_applied = 0
+            if n > 0 then SMODS.change_free_rerolls(-n) end
         end
         return res
     end
-    _G.VP_CHAOS_REMOVE_PATCHED = true
+    _G.VR_CHAOS_REMOVE_PATCHED_V2 = true
 end
 
-if not rawget(_G, 'VR_CHAOS_ADD_PATCHED') and rawget(_G, 'Card') and Card.add_to_deck then
+if not rawget(_G, 'VR_CHAOS_ADD_PATCHED_V2') and rawget(_G, 'Card') and Card.add_to_deck then
     local old_add_to_deck = Card.add_to_deck
     function Card:add_to_deck(from_debuff)
-        local is_chaos = self.ability and self.ability.name == 'Chaos the Clown' and not self.added_to_deck
+        local first_time = is_chaos(self) and not self.added_to_deck
         local res = old_add_to_deck(self, from_debuff)
-        if is_chaos and rawget(_G, 'G') and G.GAME and G.GAME.current_round then
-            local own = chaos_rerolls(self)
-            local current_free = math.max(0, G.GAME.current_round.free_rerolls or 0)
-            local total = total_chaos_rerolls(self) + own
-            G.GAME.current_round.free_rerolls = math.min(total, current_free + own - 1)
-            if rawget(_G, 'calculate_reroll_cost') then calculate_reroll_cost(true) end
+        if first_time and self.added_to_deck then
+            local n = extra_rerolls(self)
+            self.ability.vr_chaos_applied = n
+            if n > 0 then SMODS.change_free_rerolls(n) end
         end
         return res
     end
-    _G.VR_CHAOS_ADD_PATCHED = true
+    _G.VR_CHAOS_ADD_PATCHED_V2 = true
 end
 
-if not rawget(_G, 'VP_CHAOS_CALC_PATCHED') and rawget(_G, 'Card') and Card.calculate_joker then
+if not rawget(_G, 'VR_CHAOS_CALC_PATCHED_V2') and rawget(_G, 'Card') and Card.calculate_joker then
     local old_calc = Card.calculate_joker
     function Card:calculate_joker(context)
-        if self.ability and self.ability.name == 'Chaos the Clown' and not self.debuff then
-            if not self.ability.extra or self.ability.extra <= 0 then self.ability.extra = 1 end
-            if context.end_of_round and not context.individual and not context.repetition and not context.game_over then
+        if is_chaos(self) and not self.debuff then
+            if type(self.ability.extra) ~= 'number' or self.ability.extra <= 0 then self.ability.extra = 1 end
+            if context.end_of_round and not context.individual and not context.repetition then
                 if G.GAME and G.GAME.round_resets and G.GAME.round_resets.blind then
                     local b = G.GAME.round_resets.blind
                     if b and b ~= G.P_BLINDS.bl_small and b ~= G.P_BLINDS.bl_big then
-                        self.ability.extra = self.ability.extra + 1
-                        G.E_MANAGER:add_event(Event({
-                            trigger = 'after', delay = 0.1, func = function()
-                                if G.GAME and G.GAME.current_round then
-                                    G.GAME.current_round.free_rerolls = total_chaos_rerolls()
-                                    if rawget(_G, 'calculate_reroll_cost') then calculate_reroll_cost(true) end
-                                end
-                                return true
-                            end
-                        }))
+                        local function gain_reroll()
+                            adopt_saved_chaos(self)
+                            self.ability.extra = self.ability.extra + 1
+                            self.ability.vr_chaos_applied = (self.ability.vr_chaos_applied or 0) + 1
+                            SMODS.change_free_rerolls(1)
+                        end
+                        if context.game_over then
+                            VanillaRedux.when_round_survived(function()
+                                if self.removed or not self.added_to_deck then return end
+                                gain_reroll()
+                                card_eval_status_text(self, 'extra', nil, nil, nil, { message = "+1 Reroll", colour = G.C.GREEN })
+                            end)
+                            return nil
+                        end
+                        gain_reroll()
                         return { message = "+1 Reroll", colour = G.C.GREEN, card = self }
                     end
                 end
@@ -130,5 +108,5 @@ if not rawget(_G, 'VP_CHAOS_CALC_PATCHED') and rawget(_G, 'Card') and Card.calcu
         end
         return old_calc(self, context)
     end
-    _G.VP_CHAOS_CALC_PATCHED = true
+    _G.VR_CHAOS_CALC_PATCHED_V2 = true
 end

@@ -14,7 +14,8 @@ SMODS.Joker:take_ownership('shoot_the_moon', {
         return { vars = { card.ability.extra } }
     end,
     calculate = function(self, card, context)
-        if context.individual and context.cardarea == G.hand and context.other_card and not context.other_card.debuff then
+        if context.individual and context.cardarea == G.hand and context.other_card then
+            if context.other_card.debuff then return {} end
             local sh = context.scoring_hand or {}
             local has_qs = false
             for i = 1, #sh do
@@ -24,7 +25,6 @@ SMODS.Joker:take_ownership('shoot_the_moon', {
                     break
                 end
             end
-            -- is_suit handles Wild Cards and Smeared Joker, and Stone Cards have no suit.
             if has_qs and context.other_card:is_suit('Hearts') then
                 return { h_mult = card.ability.extra, card = card }
             end

@@ -1,5 +1,3 @@
--- Extra money a held Gold Card gets from Golden Ticket. Every Joker is asked, so Steamodded's copying
--- answers for Blueprint, Brainstorm and chains of them, and each working copy adds its own bonus.
 local function ticket_bonus(card)
     if not (G and G.jokers and G.jokers.cards) then return 0 end
     local bonus = 0
@@ -50,7 +48,6 @@ SMODS.Joker:take_ownership('ticket', {
 })
 
 if not rawget(_G, 'VP_TICKET_GOLD_PATCHED') then
-    -- The bonus is part of the Gold Card's own payout, so it is paid in one go.
     local orig_get_eor = Card.get_end_of_round_effect
     function Card:get_end_of_round_effect(context)
         local ret = orig_get_eor(self, context) or {}
@@ -61,7 +58,6 @@ if not rawget(_G, 'VP_TICKET_GOLD_PATCHED') then
         return ret
     end
 
-    -- The Gold Card tooltip reads ability.h_dollars, so it shows the same total while it is built.
     local orig_ability_table = Card.generate_UIBox_ability_table
     function Card:generate_UIBox_ability_table(...)
         local bonus = is_paying_gold(self) and ticket_bonus(self) or 0

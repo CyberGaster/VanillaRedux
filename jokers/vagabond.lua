@@ -13,10 +13,7 @@ local MSG_KEYS = {
 }
 
 local function pick_type(card)
-    local round_id = (G.GAME and G.GAME.round) or 0
-    local hand_idx = (G.GAME and G.GAME.current_round and G.GAME.current_round.hands_played) or 0
-    local seed = 'vag_' .. round_id .. '_' .. hand_idx .. '_' .. (card and card.unique_val or 0)
-    local roll = pseudorandom(pseudoseed(seed))
+    local roll = pseudorandom(pseudoseed('vr_vagabond_type'))
     if roll < 0.5 then return 'Tarot' end
     if roll < 0.8 then return 'Planet' end
     return 'Spectral'

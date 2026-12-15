@@ -10,7 +10,7 @@ SMODS.Joker:take_ownership('bull', {
         local current_chips = 0
         if card and card.ability then
             local c = card.ability._vp_bull_chips
-            if type(c) == 'number' then current_chips = c end
+            if c ~= nil and type(c) ~= 'string' then current_chips = c end
         end
         return { vars = { 2, current_chips } }
     end,
@@ -30,30 +30,20 @@ SMODS.Joker:take_ownership('bull', {
     end,
 })
 
-local function _bull_to_number(x)
-    if type(x) == 'number' then return x end
-    if type(x) == 'cdata' then return VanillaRedux.to_number(x, 0) end
-    if type(x) == 'string' then return tonumber(x) or 0 end
-    if type(x) == 'table' then
-        local ok, v
-        if x.toNumber then ok, v = pcall(function() return x:toNumber() end); if ok and type(v) == 'number' then return v end end
-        if x.to_number then ok, v = pcall(function() return x:to_number() end); if ok and type(v) == 'number' then return v end end
-        local s = tostring(x)
-        local n = tonumber(s)
-        if n then return n end
-    end
-    return 0
+local function bull_gain(amount)
+    if type(amount) == 'number' then return math.floor(amount) * 2 end
+    return VanillaRedux.floor(VanillaRedux.big(amount)) * 2
 end
 
 if not rawget(_G, 'VP_BULL_EASE_PATCHED') and ease_dollars then
     local original_ease_dollars = ease_dollars
     function ease_dollars(mod, instant)
-        local mod_num = _bull_to_number(mod)
-        if mod_num > 0 and G and G.jokers and G.jokers.cards then
+        local amount = VanillaRedux.plain_or_big(mod or 0)
+        if not VanillaRedux.not_earned and VanillaRedux.gt(amount, 0) and G and G.jokers and G.jokers.cards then
             for i = 1, #G.jokers.cards do
                 local jk = G.jokers.cards[i]
                 if jk and jk.ability and jk.ability.name == 'Bull' and not jk.debuff then
-                    jk.ability._vp_bull_chips = (jk.ability._vp_bull_chips or 0) + math.floor(mod_num) * 2
+                    jk.ability._vp_bull_chips = VanillaRedux.plain_or_big((jk.ability._vp_bull_chips or 0) + bull_gain(amount))
                 end
             end
         end
@@ -69,7 +59,7 @@ if not rawget(_G, 'VP_BULL_CALC_PATCHED') and rawget(_G, 'Card') and Card.calcul
             if context and context.cardarea == G.jokers then
                 if context.joker_main then
                     local chips = (self.ability and self.ability._vp_bull_chips) or 0
-                    if chips > 0 then
+                    if VanillaRedux.gt(chips, 0) then
                         return {
                             message = localize{type='variable', key='a_chips', vars={chips}},
                             chip_mod = chips,

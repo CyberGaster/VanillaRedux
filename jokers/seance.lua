@@ -10,7 +10,7 @@ local function seance_do_replacements(source_card)
     end
     for idx, old in ipairs(to_check) do
         if old.area == G.consumeables and old.config and old.config.center and old.ability then
-            local seed = 'seance_replace_'..tostring(old.unique_val or idx)..'_'..tostring((source_card and source_card.unique_val) or 'src')
+            local seed = 'vr_seance_replace'
             if SMODS.pseudorandom_probability(source_card, seed, 1, 4, 'vr_seance') then
                 local had_negative = old.edition and old.edition.negative
                 if old.children and old.children.use_button then old.children.use_button:remove(); old.children.use_button = nil end

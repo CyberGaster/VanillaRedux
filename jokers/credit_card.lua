@@ -107,10 +107,16 @@ SMODS.Joker:take_ownership('credit_card', {
                 end
                 return 0
             end
+            local function natural_cost(c)
+                local natural = c and c.ability and c.ability._vp_cc_natural_cost
+                if natural == nil then natural = c and c.base_cost end
+                return _cc_to_number(natural)
+            end
             if rawget(_G,'Card') and Card.set_cost then
                 local orig_set_cost = Card.set_cost
                 function Card:set_cost()
                     orig_set_cost(self)
+                    if self.ability then self.ability._vp_cc_natural_cost = self.cost end
                     
                     if self.area and (self.area == G.shop_jokers or self.area == G.shop_booster) 
                        and self.ability.set ~= 'Voucher' then
@@ -142,7 +148,7 @@ SMODS.Joker:take_ownership('credit_card', {
                             end
                             
                             if cc_state == 'ready' and not (rawget(_G,'G') and G.GAME and G.GAME._vp_cc_reverting_prices) and _cc_to_number(self.cost) > 0 then
-                                local original_cost = _cc_to_number(self.base_cost)
+                                local original_cost = natural_cost(self)
                                 local is_couponed = self.ability.couponed
                                 
                                 if original_cost > 0 and not is_couponed then
@@ -168,7 +174,7 @@ SMODS.Joker:take_ownership('credit_card', {
                             local cc_state = credit_card.ability._vp_cc_shop_state or 'ready'
                             
                             if cc_state == 'ready' and _cc_to_number(card_to_buy.cost) == 0 then
-                                local original_cost = _cc_to_number(card_to_buy.base_cost)
+                                local original_cost = natural_cost(card_to_buy)
                                 local is_couponed = card_to_buy.ability.couponed
                                 
                                 if original_cost > 0 and not is_couponed then
@@ -231,9 +237,8 @@ SMODS.Joker:take_ownership('credit_card', {
                     
                     orig_reroll_shop(e)
                     
-                    G.GAME.shop_free = false
-                    
                     if credit_card then
+                        G.GAME.shop_free = false
                         credit_card.ability._vp_cc_coupon_active = nil
                         credit_card.ability._vp_cc_coupon_processed = true
                         
@@ -327,7 +332,7 @@ SMODS.Joker:take_ownership('credit_card', {
                             for i = 1, #G.shop_jokers.cards do
                                 local shop_card = G.shop_jokers.cards[i]
                                 if shop_card and shop_card.ability.set ~= 'Voucher' then
-                                    local original_cost = _cc_to_number(shop_card.base_cost)
+                                    local original_cost = natural_cost(shop_card)
                                     local is_couponed = shop_card.ability.couponed
                                     
                                     if original_cost > 0 and not is_couponed then
@@ -343,7 +348,7 @@ SMODS.Joker:take_ownership('credit_card', {
                             for i = 1, #G.shop_booster.cards do
                                 local shop_card = G.shop_booster.cards[i]
                                 if shop_card and shop_card.ability.set ~= 'Voucher' then
-                                    local original_cost = _cc_to_number(shop_card.base_cost)
+                                    local original_cost = natural_cost(shop_card)
                                     local is_couponed = shop_card.ability.couponed
                                     
                                     if original_cost > 0 and not is_couponed then
@@ -374,7 +379,7 @@ SMODS.Joker:take_ownership('credit_card', {
                                 credit_card.ability._vp_cc_coupon_processed = nil
                             end
                             
-                            local original_cost = _cc_to_number(card.base_cost)
+                            local original_cost = natural_cost(card)
                             local is_couponed = card.ability.couponed
                             
                             if original_cost > 0 and not is_couponed then
@@ -403,7 +408,7 @@ SMODS.Joker:take_ownership('credit_card', {
                             local cc_state = credit_card.ability._vp_cc_shop_state or 'ready'
                             
                             if cc_state == 'ready' then
-                                local original_cost = _cc_to_number(card.base_cost)
+                                local original_cost = natural_cost(card)
                                 local is_couponed = card.ability.couponed
                                 
                                 if original_cost > 0 and not is_couponed then

@@ -13,7 +13,7 @@ SMODS.Joker:take_ownership('misprint', {
         if context.joker_main then
             local extra = card.ability.extra
             local plus_mult = pseudorandom('misprint_plus', extra.min, extra.max)
-            local x_seed = 'misprint_x_'..tostring(G.GAME.hands_played or 0)
+            local x_seed = 'vr_misprint_x'
             local x_val = pr_float(x_seed, extra.x_min, extra.x_max)
             x_val = math.floor(x_val * 100 + 0.5) / 100
             return {

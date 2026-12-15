@@ -34,8 +34,6 @@ SMODS.Joker:take_ownership('bootstraps', {
     end,
 })
 
--- Money past ~1.8e308 (Talisman, Amulet) stays a big number: the leftover under $2 no longer
--- matters at that size, so only the Mult gain is added.
 local function add_bootstraps_gain(jk, amount)
     local chunk = jk.ability._vp_boot_chunk or 2
     if type(amount) ~= 'number' then
@@ -57,7 +55,7 @@ if not rawget(_G, 'VP_BOOTSTRAPS_EASE_PATCHED') and ease_dollars then
     local original_ease_dollars = ease_dollars
     function ease_dollars(mod, instant)
         local amount = VanillaRedux.plain_or_big(mod or 0)
-        if VanillaRedux.gt(amount, 0) and G and G.jokers and G.jokers.cards then
+        if not VanillaRedux.not_earned and VanillaRedux.gt(amount, 0) and G and G.jokers and G.jokers.cards then
             for i = 1, #G.jokers.cards do
                 local jk = G.jokers.cards[i]
                 if jk and jk.ability and jk.ability.name == 'Bootstraps' and not jk.debuff then

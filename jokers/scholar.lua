@@ -29,7 +29,7 @@ local function choose_hand_by_levels(card, seed_str)
     end
     local attempts = 0
     while attempts < 5 do
-        local r = pseudorandom((seed_str or 'scholar_weight') .. '_' .. attempts) * total_weight
+        local r = pseudorandom(seed_str or 'vr_scholar') * total_weight
         local acc = 0
         for _, item in ipairs(weighted_hands) do
             acc = acc + item.weight
@@ -90,15 +90,14 @@ SMODS.Joker:take_ownership('scholar', {
         if type(card.ability.extra) ~= 'table' then card.ability.extra = {} end
         card.ability.extra.mult = tonumber(card.ability.extra.mult) or 0
         if not card.ability.target_hand then
-            local seed = 'scholar_init_'..((G and G.GAME and G.GAME.round_resets and G.GAME.round_resets.ante) or 1)..'_'..(card.sort_id or 0)
-            card.ability.target_hand = choose_hand_by_levels(card, seed)
+            card.ability.target_hand = choose_hand_by_levels(card, 'vr_scholar_init')
         end
     end,
     calculate = function(self, card, context)
         if context.before and context.scoring_name and not context.blueprint then
             if card.ability.target_hand and context.scoring_name == card.ability.target_hand then
                 if type(card.ability.extra) ~= 'table' then card.ability.extra = {} end
-                local seed = 'scholar_next_'..((G and G.GAME and G.GAME.round) or 0)..'_'..((G and G.GAME and G.GAME.hands_played) or 0)..'_'..(card.sort_id or 0)
+                local seed = 'vr_scholar_next'
                 local upgraded = hand_has_ace(context.scoring_hand)
                 if upgraded then
                     card.ability.extra.mult = current_mult(card) + SCHOLAR_GAIN

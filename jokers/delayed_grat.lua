@@ -1,11 +1,16 @@
+local function total_sell_value(card)
+    local extra = card.ability.extra
+    local base = extra.base_sell or 1
+    local stored = extra.stored_value or 0
+    return VanillaRedux.plain_or_big(base + stored + (card.ability.extra_value or 0))
+end
+
 local function update_sell_cost(card)
     if not card or not card.ability then return end
     local extra = card.ability.extra
     if type(extra) ~= 'table' then return end
     
-    local base = extra.base_sell or 1
-    local stored = extra.stored_value or 0
-    local total = VanillaRedux.plain_or_big(base + stored + (card.ability.extra_value or 0))
+    local total = total_sell_value(card)
     
     card.sell_cost = VanillaRedux.gt(1, total) and 1 or VanillaRedux.ceil(total)
     card.sell_cost_label = card.sell_cost
@@ -80,7 +85,7 @@ SMODS.Joker:take_ownership('delayed_grat', {
                 local old_calculate_joker_dg = Card.calculate_joker
                 function Card:calculate_joker(context)
                     if self.ability and self.ability.name == 'Delayed Gratification' and not self.debuff then
-                        if context and context.end_of_round and not context.game_over then
+                        if context and context.end_of_round then
                             local extra = self.ability.extra
                             if type(extra) == 'table' then
                                 local is_boss = false
@@ -114,7 +119,7 @@ SMODS.Joker:take_ownership('delayed_grat', {
 
                 local round_dollars = VanillaRedux.plain_or_big(G.GAME.current_round.dollars or 0)
                 if VanillaRedux.gt(round_dollars, 0) then
-                    local take_amount = VanillaRedux.ceil(round_dollars * (extra.take_percent or 0.25))
+                    local take_amount = VanillaRedux.floor(round_dollars * (extra.take_percent or 0.25) + 0.5)
                     if VanillaRedux.gt(take_amount, 0) then
                         G.GAME.current_round.dollars = round_dollars - take_amount
                         extra.stored_value = VanillaRedux.plain_or_big((extra.stored_value or 0) + take_amount)
@@ -129,12 +134,11 @@ SMODS.Joker:take_ownership('delayed_grat', {
                     end
                 end
 
-                if extra._boss_defeated_this_round and VanillaRedux.gt(extra.stored_value or 0, 0) then
-                    local bonus_mult = extra.boss_bonus or 0.5
-                    local current_value = extra.stored_value or 0
-                    local bonus = VanillaRedux.ceil(current_value * bonus_mult)
+                if extra._boss_defeated_this_round then
+                    extra._boss_defeated_this_round = false
+                    local bonus = VanillaRedux.ceil(total_sell_value(card) * (extra.boss_bonus or 0.5))
                     if VanillaRedux.gt(bonus, 0) then
-                        extra.stored_value = VanillaRedux.plain_or_big(VanillaRedux.ceil(current_value + bonus))
+                        extra.stored_value = VanillaRedux.plain_or_big((extra.stored_value or 0) + bonus)
                         update_sell_cost(card)
                         G.E_MANAGER:add_event(Event({
                             trigger = 'after',
@@ -151,7 +155,6 @@ SMODS.Joker:take_ownership('delayed_grat', {
                             end
                         }))
                     end
-                    extra._boss_defeated_this_round = false
                 end
             end
 

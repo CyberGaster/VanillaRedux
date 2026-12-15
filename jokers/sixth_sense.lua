@@ -32,19 +32,22 @@ local function get_sixth_state(source_card)
     return st
 end
 
-local vr_sixth_start_run = Game.start_run
-function Game:start_run(args)
-    vr_sixth_start_run(self, args)
-    if Cartomancer and Cartomancer.juice_joker_before_hand and not Cartomancer.vr_sixth_patched then
-        local orig_juice = Cartomancer.juice_joker_before_hand
-        Cartomancer.juice_joker_before_hand = function(joker)
-            if joker and joker.config and joker.config.center and joker.config.center.key == 'j_sixth_sense' then
-                return false
+if not rawget(_G, 'VR_SIXTH_START_RUN_PATCHED') then
+    local vr_sixth_start_run = Game.start_run
+    function Game:start_run(args)
+        vr_sixth_start_run(self, args)
+        if Cartomancer and Cartomancer.juice_joker_before_hand and not Cartomancer.vr_sixth_patched then
+            local orig_juice = Cartomancer.juice_joker_before_hand
+            Cartomancer.juice_joker_before_hand = function(joker)
+                if joker and joker.config and joker.config.center and joker.config.center.key == 'j_sixth_sense' then
+                    return false
+                end
+                return orig_juice(joker)
             end
-            return orig_juice(joker)
+            Cartomancer.vr_sixth_patched = true
         end
-        Cartomancer.vr_sixth_patched = true
     end
+    _G.VR_SIXTH_START_RUN_PATCHED = true
 end
 
 SMODS.Joker:take_ownership('sixth_sense', {
@@ -74,12 +77,9 @@ SMODS.Joker:take_ownership('sixth_sense', {
             local state = get_sixth_state(source)
             if not state or state.created then return {} end
 
-            local hand_mark = tostring(G.GAME.round or 0)..'_'..tostring((G.GAME.current_round and G.GAME.current_round.hands_played) or 0)
-            local seed = 'sixth_sense_ind_'..hand_mark..'_'..tostring(context.other_card.unique_val or 0)..'_'..tostring(source.unique_val or 'src')
+            local seed = 'vr_sixth_sense_roll'
             if not SMODS.pseudorandom_probability(source, seed, 1, 6, 'vr_sixth_sense') then return {} end
 
-            -- Room is checked when this effect is applied, in Joker order from left to right, counting slots
-            -- already reserved by Jokers before it. With or without room it is used up for this round.
             return {
                 func = function()
                     state.created = true

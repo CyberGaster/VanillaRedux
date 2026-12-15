@@ -1,31 +1,10 @@
 local function get_planets_used()
-    if rawget(_G, 'G') and G.GAME then
-        return G.GAME.constellation_planets_used or 0
-    end
-    return 0
+    local usage = rawget(_G, 'G') and G.GAME and G.GAME.consumeable_usage_total
+    return (usage and usage.planet) or 0
 end
 
 local function get_x_mult()
     return 1 + get_planets_used() * 0.1
-end
-
-if not rawget(_G, 'VP_CONSTELLATION_PATCHED') then
-    _G.VP_CONSTELLATION_PATCHED = true
-
-    if rawget(_G, 'set_consumeable_usage') then
-        local old_set_consumeable_usage = set_consumeable_usage
-        function set_consumeable_usage(card)
-            local result = old_set_consumeable_usage(card)
-
-            if card and card.config and card.config.center and card.config.center.set == 'Planet' then
-                if G.GAME then
-                    G.GAME.constellation_planets_used = (G.GAME.constellation_planets_used or 0) + 1
-                end
-            end
-
-            return result
-        end
-    end
 end
 
 SMODS.Joker:take_ownership('constellation', {

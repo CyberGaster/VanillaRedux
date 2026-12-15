@@ -31,7 +31,6 @@ SMODS.Consumable:take_ownership('c_ouija', {
         end
         delay(0.2)
 
-        -- Ranks come from Steamodded, so ranks added by other mods can be rolled too.
         local ranks = VanillaRedux.pool_ranks()
         local _rank = #ranks > 0 and pseudorandom_element(ranks, pseudoseed('ouija')).key
             or pseudorandom_element({'2','3','4','5','6','7','8','9','10','Jack','Queen','King','Ace'}, pseudoseed('ouija'))
@@ -54,8 +53,6 @@ SMODS.Consumable:take_ownership('c_ouija', {
         end
         delay(0.5)
 
-        -- The current round is marked as already applied, so the -1 hand size starts next round,
-        -- whether Ouija is used during a round or in the shop.
         local stacks = get_ouija_stacks()
         stacks[#stacks + 1] = { rounds_left = 3, applied_round = G.GAME.round or 0 }
     end,
@@ -73,6 +70,9 @@ get_ouija_stacks = function()
     end
     return state.stacks
 end
+
+if rawget(_G, 'VR_OUIJA_DRAW_PATCHED') then return end
+_G.VR_OUIJA_DRAW_PATCHED = true
 
 local orig_draw_to_hand = Game.update_draw_to_hand
 function Game:update_draw_to_hand(dt)

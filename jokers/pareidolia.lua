@@ -48,8 +48,7 @@ if not rawget(_G, 'VP_PAREIDOLIA_PATCHED') then
 local _original_get_id = Card.get_id
 function Card:get_id()
     local rank = active_pareidolia_rank()
-    if rank and self.base and self.base.id
-       and not has_no_rank(self) and not self.debuff then
+    if rank and self.base and self.base.id and not has_no_rank(self) then
         return RANK_IDS[rank] or 11
     end
     return _original_get_id(self)

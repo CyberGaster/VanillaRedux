@@ -1,43 +1,47 @@
-# 1.3.0
+# 1.4.0
 
 ## General
-- **Mod compatibility**: Familiar, Incantation, Ouija and Flower Pot now work with suits and ranks from other mods. Golden Joker counts Rare and rarer Jokers from other mods. To Do List, Driver's License, Stone Joker, Steel Joker and Raised Fist work with enhancements and ranks from other mods. Certificate can add seals from other mods. Four Fingers no longer breaks Jokers from other mods. Banner, Mystic Summit, Ride the Bus, Ceremonial Dagger, Joker, Yorick, Square Joker, Flash Card and Hit the Road now work with mods that change how Jokers upgrade.
-- **Talisman and Amulet**: Burnt Joker, Credit Card, Delayed Gratification and Bootstraps now work with very large numbers.
-- **Descriptions**: Several descriptions were improved and fixed, and now read cleaner. The Wheel of Fortune shows edition tooltips again.
-- **README**: Amulet added to compatible mods.
+- Misprint, Scholar, Séance, Sixth Sense, Vagabond and To Do List no longer add new random seeds to the save file on every hand, so the save file no longer grows over a long run.
 
 ## Balance
-- **Credit Card**: Cost is now $4 instead of $1.
-- **Flash Card**: Cost is now $6 instead of $5.
-- **Hit the Road**: Now gains X0.1 Mult for every Jack discarded instead of X0.05, and resets when the Boss Blind is defeated, like Campfire.
-- **Satellite**: Cost is now $7 instead of $6.
-- **Shoot the Moon**: Now an Uncommon Joker instead of Common. Cost is now $7 instead of $5.
-- **To Do List**:
-  - The reward is now $25 instead of $20.
-  - Task difficulty is rebalanced. The tasks in one list share a difficulty budget, so a hard task comes with an easier one. Difficulty rises with the Ante and then levels off, so early Antes are no longer too easy and late Antes are no longer too hard. A higher Stake makes tasks harder.
-  - New tasks are made once the new Ante's blinds and Boss are known, so they take the Boss into account (The Needle, The Water and The Eye).
+- **8 Ball**: Reworked. It now shows a Tarot card and creates it when the played hand has a scoring 8, up to 2 times per round (must have room). The shown Tarot changes after every played hand.
 
 ## Joker Fixes
-- **Cartomancer**: "+1 Tarot" no longer appears twice when the Joker is copied by Blueprint, Brainstorm or Abstract Joker.
-- **Ceremonial Dagger**: Jokers like Riff-raff can now fill the destroyed Joker's slot right away. No longer destroys Jokers that other mods protect.
-- **Certificate**: No longer shown as compatible with Blueprint and Brainstorm (the copy did nothing).
-- **Chaos the Clown**: A copy of an upgraded Chaos now gives all of its free Rerolls right away. A debuffed Chaos no longer gives free Rerolls.
-- **Fortune Teller** / **Constellation**: Blueprint and Brainstorm no longer show a wrong X Mult message.
-- **Four Fingers** / **Stuntman**: Selling Four Fingers with 1 hand left no longer leaves you with 0 hands.
-- **Ice Cream**: Shows "-10" after each hand and "Melted!" when it melts, like in vanilla.
-- **Joker Stencil** / **Throwback**: The X Mult stored on the Joker now always matches the "Currently" value, so mods that read it get the right number.
-- **Loyalty Card**: Fixed a double shake animation.
-- **Mystic Summit**: Now shows "Upgrade!" instead of its total Mult when it upgrades.
-- **Satellite**: The extra Planet level-up now happens before the Planet card disappears, with an "Again!" message. Blueprint and Brainstorm can now copy it.
-- **Shoot the Moon**: Now works with Smeared Joker and Wild Cards. Stone Cards no longer count.
-- **Showman**: Legendary Jokers can now also appear in the shop when other mods change shop weights. Jokers from Rare and Uncommon Tags no longer turn into Legendary Jokers.
-- **The Idol**: Fixed a rare "ERROR" in the description.
+- **Abstract Joker**: Now copies Jokers that give Mult or Chips for cards held in hand, such as Raised Fist and Shoot the Moon. Before, it copied nothing from them.
+- **Ancient Joker**: No longer shown as compatible with Blueprint and Brainstorm, since its effect cannot be copied.
+- **Bull**: No longer loses its Chips when money goes past the plain number limit with big number mods.
+- **Burnt Joker**:
+  - Upgrades the hand only after it is fully scored, so effects like The Flint halving the score count. It could upgrade a hand that was not burning before.
+  - Now shows the "Upgrade!" message and shakes while the hand levels up, like in the base game.
+- **Cartomancer**: Now creates its Tarot when a Blind is defeated even if Mr. Bones saved the run and Cartomancer stands to the left of it.
+- **Chaos the Clown**:
+  - Selling one of two Chaos the Clowns after spending all free Rerolls no longer gives a free Reroll back.
+  - Free Rerolls from other sources, such as other mods, are no longer erased at the start of each round.
+  - Other mods can find Chaos the Clown with `find_joker` again.
+  - Now gains its free Reroll after a Boss Blind even if Mr. Bones saved the run and Chaos the Clown stands to the left of it.
+- **Chicot**:
+  - Disabling the same Boss Blind twice, for example with two Chicots or with Luchador, no longer applies the effect twice. The Wall and Violet Vessel are no longer reduced twice, The Water and The Needle no longer return Discards and Hands twice, and The Manacle no longer gives a permanent extra hand size.
+  - When gained during a Boss Blind, for example from The Soul, it now also reduces the required score by 15%, not only disables the Blind.
+- **Credit Card**: Buying a card that is free anyway, such as a Planet card or Celestial Pack with Astronomer, no longer uses up the free purchase.
+- **Delayed Gratification**:
+  - The +50% sell value bonus for defeating a Boss Blind is now calculated from the whole sell value, including the base $1 and bonuses from other effects.
+  - The 25% it takes is now rounded to the nearest dollar, with $0.50 rounded up, the same as the Credit Card fee. Before, it was always rounded up, so it took the whole $1 when only $1 was earned.
+- **Flower Pot**: Debuffed cards now count for their suit, like in the base game.
+- **Ice Cream**: No longer melts while the game is paused.
+- **Mr. Bones**:
+  - Now saves the run when the score is exactly at the threshold. For example, 990 of 1800 chips at 55% was rounded down by floating point math and did not save.
+  - Clearing your debt when it saves the run no longer counts as money earned for Bull and Bootstraps.
+- **Pareidolia**: Debuffed cards now also take the chosen face rank for poker hands, the same way debuffed cards keep their rank in the base game.
+- **Red Card**: Now predicts the cards drawn on The Serpent correctly. The Serpent always draws 3 cards, even when the hand has less room.
+- **Shoot the Moon**: No longer shows "Debuffed!" on debuffed Queens held in hand.
+- **Stuntman**:
+  - When created on the last hand of a round, for example by Judgement, it no longer adds a hand back when it is removed in the same round.
+  - Being debuffed and undebuffed during a round, for example by The Crimson Heart, no longer gives an extra hand. The change only applies from the next round.
 - **To Do List**:
-  - On a new Ante the tasks were sized as if only one round was left, so "Play hands" and "Discard" asked for just 3-4 hands and 2-3 discards. They are now sized for the whole Ante.
-  - "Trigger Jokers" now counts only Jokers that actually trigger (give Chips, Mult, money or retriggers). Debuffed Jokers don't count.
-- **Vagabond**: The "Tarot", "Planet" or "Spectral" message now appears together with the Joker's other effects, in the right order.
-- **Walkie Talkie**: Stone Cards no longer count as having a rank.
+  - No longer picks a poker hand that needs more cards than you can play at once, for example a Flush with a 4 card play limit.
+  - Consumables used after the Boss Blind is defeated, for example a Planet card on the round summary, no longer count for the finished list.
+  - Now gives a new list after the Boss Blind also when the Ante goes back down, for example with Hieroglyph.
+- **Walkie Talkie**: Effects from other mods that react to a Joker triggering, such as Joker retriggers, now work again for every Joker.
 
-## Tarot and Spectral Fixes
-- **Hex**: No longer destroys a Joker when no Joker can get Polychrome.
-- **Ouija**: -1 hand size now starts from the next round, as the description says.
+## Spectral Fixes
+- **Ankh** / **Hex**: No longer destroy Jokers that other mods protect from destruction.

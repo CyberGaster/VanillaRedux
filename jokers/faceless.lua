@@ -1,5 +1,3 @@
--- Face and number cards are read through get_id/is_face, so Pareidolia (every ranked card is a face
--- card) and Stone Cards (no rank) are treated the same way as everywhere else in the game.
 local function is_number_card(card)
     if not card or not card.base then return false end
     local rank_id = card.get_id and card:get_id() or card.base.id
@@ -52,8 +50,6 @@ if not rawget(_G, 'VR_FACELESS_DEBUFF') then
     end
 end
 
--- The Joker and each Blueprint/Brainstorm copy see the same scored card. The first one counts it,
--- the others reuse that count, so the result does not depend on Joker order.
 local counted = setmetatable({}, { __mode = 'k' })
 
 local function count_scored_card(card, context)

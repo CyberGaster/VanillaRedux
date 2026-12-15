@@ -42,7 +42,6 @@ SMODS.Joker:take_ownership('hit_the_road', {
                     message_colour = G.C.RED,
                 })
             end
-            -- Returning a table stops the vanilla code, which would reset the Joker after every round.
             return {}
         end
 

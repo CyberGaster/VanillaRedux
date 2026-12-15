@@ -35,6 +35,11 @@ local function update_ice_cream_time_penalty()
         return
     end
 
+    if G.SETTINGS and G.SETTINGS.paused then
+        ice_cream_last_real = nil
+        return
+    end
+
     local now = G.TIMERS.REAL
     local timer = ice_cream_timer()
     if ice_cream_last_real then

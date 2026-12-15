@@ -1,6 +1,7 @@
 SMODS.Joker:take_ownership('ancient', {
     rarity = 2,
     cost = 7,
+    blueprint_compat = false,
     loc_txt = {
         name = "Ancient Joker",
         text = {
@@ -26,8 +27,6 @@ local function ancient_is_active()
     return false
 end
 
--- Stone cards are added as one more rank group where the game builds its rank groups, so
--- Two Pair, Full House and every other hand built on them see the Stones like any other rank.
 if not rawget(_G, 'VP_ANCIENT_GROUPS_PATCHED') and rawget(_G, 'get_X_same') then
     local old_get_X_same = get_X_same
     function get_X_same(num, hand, or_more)

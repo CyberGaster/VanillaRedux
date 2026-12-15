@@ -6,7 +6,7 @@ end
 local function rand01(seed)
     local key = tostring(seed or 'todo')
     if rawget(_G, 'pseudorandom') and rawget(_G, 'G') and G.GAME and G.GAME.pseudorandom then
-        local ok, v = pcall(pseudorandom, key)
+        local ok, v = pcall(pseudorandom, 'vr_todo')
         if ok and type(v) == 'number' then return v end
     end
     local h = 0
@@ -15,21 +15,6 @@ local function rand01(seed)
     return h / 0x100000000
 end
 
--- Task difficulty. Every task has an easy end and a hard end, and its "tension" (0 = easy end,
--- 1 = hard end) says where in between it lands.
---   start, finish  Tension at Ante 1 and from `ramp_ante` on. It rises with the Ante and then levels
---                  off, so late Antes stop getting harder.
---   per_stake      Extra tension for every Stake above the first, up to `max`.
---   stake_edge     Every Stake above the first also moves both ends of the hands, discards and card
---                  tasks up by this share of what is available. The ranges are narrow, so tension
---                  alone barely changes the numbers; this is what makes a higher Stake felt.
---   spread         The five tasks share one tension budget (the average). The easiest task of a list
---                  sits `spread` below the average and the hardest `spread` above it, so a hard task
---                  is paid for by an easy one.
---   jitter         Small random nudge per task, so lists with the same tasks still differ.
---   pace_loss      Stronger runs win in fewer hands, so the hands and discards the tasks are sized
---                  from shrink by this much each Ante, down to `pace_floor`.
---   fixed          Tension of tasks that have no range (Skip Blind). It is taken from the budget as is.
 local TUNING = {
     start = 0.5, finish = 0.62, ramp_ante = 8,
     per_stake = 0.02, max = 0.85, stake_edge = 0.01,
@@ -145,12 +130,16 @@ local function get_game_ctx()
     return ctx
 end
 
--- The next Ante's blinds and its boss are only rolled when the player cashes out of the boss round.
--- Until then the blinds still describe the Ante that just ended, so new tasks have to wait for them.
 local function blinds_follow_ante(ante)
     local rr = G and G.GAME and G.GAME.round_resets
     if not rr then return true end
     return VanillaRedux.to_number(rr.blind_ante, ante) >= ante
+end
+
+local function boss_blind_rolled_again()
+    local states = G and G.GAME and G.GAME.round_resets and G.GAME.round_resets.blind_states
+    local boss = states and states.Boss
+    return boss ~= nil and boss ~= 'Current' and boss ~= 'Defeated'
 end
 
 local HAND_DIFFICULTY = {
@@ -162,6 +151,39 @@ local HAND_DIFFICULTY = {
     ['Five of a Kind'] = 5, ['Flush Five'] = 5,
 }
 
+local HAND_CARDS = {
+    ['High Card'] = 1, ['Pair'] = 2, ['Two Pair'] = 4, ['Three of a Kind'] = 3,
+    ['Four of a Kind'] = 4, ['Full House'] = 5, ['Five of a Kind'] = 5,
+    ['Flush House'] = 5, ['Flush Five'] = 5,
+}
+
+local function hand_cards_needed(name)
+    if HAND_CARDS[name] then return HAND_CARDS[name] end
+    local flush_size, straight_size = 5, 5
+    if SMODS and SMODS.four_fingers then
+        flush_size = tonumber(SMODS.four_fingers('flush')) or 5
+        straight_size = tonumber(SMODS.four_fingers('straight')) or 5
+    end
+    if name == 'Flush' then return flush_size end
+    if name == 'Straight' then return straight_size end
+    if name == 'Straight Flush' or name == 'Royal Flush' then return math.max(flush_size, straight_size) end
+    local def = SMODS and SMODS.PokerHands and SMODS.PokerHands[name]
+    if def and type(def.example) == 'table' then
+        local scoring = 0
+        for _, example_card in ipairs(def.example) do
+            if type(example_card) == 'table' and example_card[2] then scoring = scoring + 1 end
+        end
+        if scoring > 0 then return scoring end
+    end
+    return 1
+end
+
+local function fits_play_limit(name)
+    local params = rawget(_G, 'G') and G.GAME and G.GAME.starting_params
+    local play_limit = math.max(1, math.floor(tonumber(params and params.play_limit) or 5))
+    return hand_cards_needed(name) <= play_limit
+end
+
 local function pick_poker_hand(seed)
     if not G or not G.GAME or not G.GAME.hands then return 'High Card' end
     local pool, total = {}, 0
@@ -170,7 +192,7 @@ local function pick_poker_hand(seed)
     table.sort(hand_names)
     for _, name in ipairs(hand_names) do
         local data = G.GAME.hands[name]
-        if data and data.visible ~= false then
+        if data and data.visible ~= false and fits_play_limit(name) then
             local lvl = VanillaRedux.to_number(data.level, 1)
             local played = VanillaRedux.to_number(data.played, 0)
             local w = math.max(1, lvl) * (played + 1)
@@ -221,9 +243,6 @@ local function clamp_range(lo, hi, cap)
     return lo, hi
 end
 
--- Turns the easy..hard range of every task into a number. The tasks share one tension budget
--- (tension x number of tasks): tasks without a range spend their share first and the rest is spread
--- around the average, so a list never ends up with only hard or only easy tasks.
 local function assign_needed(tasks, tension, seed)
     local budget, flexible = tension * #tasks, {}
     for _, t in ipairs(tasks) do
@@ -587,13 +606,23 @@ SMODS.Joker:take_ownership('todo_list', {
         local tasks = card.ability.todo_tasks
 
         local cur_ante = (G and G.GAME and G.GAME.round_resets and VanillaRedux.to_number(G.GAME.round_resets.ante, 1)) or 1
-        if cur_ante > VanillaRedux.to_number(card.ability.todo_ante, 0) and blinds_follow_ante(cur_ante) then
+        if (cur_ante > VanillaRedux.to_number(card.ability.todo_ante, 0) and blinds_follow_ante(cur_ante))
+           or (card.ability.todo_expired and boss_blind_rolled_again()) then
             card.ability.todo_tasks = generate_tasks(card)
             card.ability.todo_ante = cur_ante
             card.ability.todo_reward_claimed = false
+            card.ability.todo_expired = nil
             tasks = card.ability.todo_tasks
             sync_loc(self, tasks)
             return nil
+        end
+
+        if context.end_of_round and context.main_eval and context.beat_boss then
+            card.ability.todo_expired = true
+        end
+        if card.ability.todo_expired then
+            if context.repetition then return nil end
+            return {}
         end
 
         local updated = false
@@ -630,7 +659,6 @@ SMODS.Joker:take_ownership('todo_list', {
             end
         end
 
-        -- The Hook's random discard is not the player's discard: only its cards count, for the card tasks below.
         if context.pre_discard and not context.hook then
             for _, t in ipairs(tasks) do
                 if t.type == 'discards' and not t.completed then advance(t) end
@@ -713,6 +741,7 @@ local function count_joker_trigger(joker)
     for _, todo in ipairs(G.jokers.cards) do
         local tasks = todo.ability and todo.ability.todo_tasks
         if todo ~= joker and not todo.debuff and tasks and todo.config.center.key == 'j_todo_list'
+           and not todo.ability.todo_expired
            and VanillaRedux.to_number(todo.ability.todo_ante, 0) >= cur_ante then
             local updated = false
             for _, t in ipairs(tasks) do

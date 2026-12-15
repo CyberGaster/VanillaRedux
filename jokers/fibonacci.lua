@@ -34,8 +34,6 @@ if not rawget(_G, 'VP_FIB_OVERRIDE') and rawget(_G, 'Card') and Card.calculate_j
                         src.ability._vp_fib_mark = mark
                         src.ability._vp_fib_seen = {}
                     end
-                    -- The first card of a rank claims it. A retrigger scores that same card again and
-                    -- repeats the bonus; a second card of the same rank gets nothing.
                     local seen = src.ability._vp_fib_seen or {}
                     local scored_id = context.other_card.sort_id or tostring(context.other_card)
                     if seen[cid] == nil then

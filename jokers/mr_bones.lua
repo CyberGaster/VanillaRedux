@@ -9,11 +9,15 @@ local function _to_number(x)
     return tonumber(tostring(x)) or 0
 end
 
--- Compared in Talisman's big-number arithmetic, never divided: past ~1e308 converting to a plain
--- number gives infinity, and infinity / infinity is NaN, which fails every threshold.
-local function reaches_threshold(scored, required, fraction)
+local PLAIN_EXACT_LIMIT = 2 ^ 53 / 100
+
+local function reaches_threshold(scored, required, percent)
+    local fraction = percent / 100
     if type(scored) == 'number' and type(required) == 'number' then
         if required <= 0 then required = 1 end
+        if scored <= PLAIN_EXACT_LIMIT and required <= PLAIN_EXACT_LIMIT then
+            return scored * 100 >= required * percent
+        end
         return scored >= required * fraction
     end
     if rawget(_G, 'to_big') then
@@ -36,8 +40,6 @@ local MAXED_TEXT = {
     'Sets money to {C:money}$0{} when saved'
 }
 
--- G.localization is rebuilt on every localization init, and an entry added by hand
--- needs its parsed lines or the description cannot be drawn, so it is re-registered after each init.
 local function register_maxed_text()
     local descriptions = G and G.localization and G.localization.descriptions
     local jokers = descriptions and descriptions.Joker
@@ -84,14 +86,14 @@ SMODS.Joker:take_ownership('mr_bones', {
             local extra = card.ability.extra
             local threshold = math.min(extra.threshold_pct, extra.max_pct)
 
-            if reaches_threshold(G.GAME.chips, G.GAME.blind.chips, threshold * 0.01) then
+            if reaches_threshold(G.GAME.chips, G.GAME.blind.chips, threshold) then
                 G.E_MANAGER:add_event(Event({
                     func = function()
                         G.hand_text_area.blind_chips:juice_up()
                         G.hand_text_area.game_chips:juice_up()
                         play_sound('tarot1')
                         if G.GAME.dollars and G.GAME.dollars ~= 0 then
-                            ease_dollars(-G.GAME.dollars, true)
+                            VanillaRedux.ease_dollars_not_earned(-G.GAME.dollars, true)
                         end
                         return true
                     end

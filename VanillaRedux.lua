@@ -5,8 +5,6 @@ function VanillaRedux.to_number(value, fallback)
     local kind = type(value)
     if kind == 'number' then return value end
     if kind == 'string' then return tonumber(value) or fallback end
-    -- Talisman keeps big numbers as tables. Amulet keeps them as cdata, reported as tables only when its
-    -- type compat option is on.
     if kind ~= 'table' and kind ~= 'cdata' then return fallback end
 
     if rawget(_G, 'to_number') then
@@ -98,6 +96,22 @@ function VanillaRedux.remove_hands_this_round(amount)
     if cr.hands_left > 1 then
         cr.hands_left = math.max(1, cr.hands_left - amount)
     end
+end
+
+function VanillaRedux.ease_dollars_not_earned(mod, instant)
+    VanillaRedux.not_earned = true
+    local ok, err = pcall(ease_dollars, mod, instant)
+    VanillaRedux.not_earned = nil
+    if not ok then error(err, 0) end
+end
+
+function VanillaRedux.when_round_survived(fn)
+    G.E_MANAGER:add_event(Event({
+        func = function()
+            if G.STATE ~= G.STATES.GAME_OVER then fn() end
+            return true
+        end
+    }))
 end
 
 local VANILLA_SUIT_ORDER = { 'Spades', 'Hearts', 'Diamonds', 'Clubs' }
